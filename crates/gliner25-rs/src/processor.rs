@@ -253,7 +253,11 @@ impl SchemaTransformer {
     }
 
     pub fn from_tokenizer_file(path: &std::path::Path) -> Result<Self> {
-        let tokenizer = Tokenizer::from_file(path)
+        // tokenizers 1.0: `from_file` is a free function in the crate root, not
+        // an associated function on `Tokenizer` (which now has only
+        // `from_parts`). It upgrades a legacy `1.0` config when the `convert`
+        // feature is on, which this crate enables.
+        let tokenizer = tokenizers::from_file(path)
             .map_err(|e| anyhow!("could not read {}: {e}", path.display()))?;
         Self::new(tokenizer)
     }
@@ -327,11 +331,19 @@ impl SchemaTransformer {
 
             // `add_special_tokens = false`: the prompt is not wrapped in
             // [CLS]/[SEP], matching gliner2.
+            //
+            // tokenizers 1.0: `encode` takes an `EncodeOptions` and returns an
+            // `EncodeHandle` whose `wait()` gives one `Encoding` per input;
+            // `get_ids()` is now `ids()`. Same ids as 0.23 with the flag off.
             let enc = self
                 .tokenizer
-                .encode(piece, false)
-                .map_err(|e| anyhow!("tokenization failed for {piece:?}: {e}"))?;
-            input_ids.extend(enc.get_ids().iter().map(|&id| id as i64));
+                .encode(piece, &tokenizers::EncodeOptions::no_specials())
+                .wait()
+                .map_err(|e| anyhow!("tokenization failed for {piece:?}: {e}"))?
+                .into_iter()
+                .next()
+                .ok_or_else(|| anyhow!("tokenization returned no encoding for {piece:?}"))?;
+            input_ids.extend(enc.ids().iter().map(|&id| id as i64));
             let end = input_ids.len();
 
             match slot {

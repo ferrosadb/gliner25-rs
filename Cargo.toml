@@ -46,7 +46,16 @@ ndarray = "0.17"
 # keeps TLS on `rustls`: hf-hub's default set pulls `native-tls` and with it
 # `openssl` — a C library and its CVE stream — for no gain here.
 hf-hub = { version = "0.5.0", default-features = false, features = ["ureq"] }
-tokenizers = "0.23"
+# tokenizers 1.0: no C regex backend and no esaxx C++ translation unit to
+# compile on MSVC. `convert` is what lets `from_file` accept a legacy `1.0`
+# tokenizer.json — the reader wants canonical `2.0` and otherwise fails with
+# "tokenizer version '1.0' is not `2.0`; convert it first", and every shipped
+# tokenizer.json is a `1.0` file. `regex` is the SysRegex behind the Split
+# pre-tokenizer. `default` would add parallelism and serialize, unused here.
+tokenizers = { version = "1.0", default-features = false, features = [
+    "regex",
+    "convert",
+] }
 anyhow = "1.0"
 half = "2.4"
 serde = { version = "1.0", features = ["derive"] }
