@@ -51,10 +51,15 @@ hf-hub = { version = "0.5.0", default-features = false, features = ["ureq"] }
 # tokenizer.json — the reader wants canonical `2.0` and otherwise fails with
 # "tokenizer version '1.0' is not `2.0`; convert it first", and every shipped
 # tokenizer.json is a `1.0` file. `regex` is the SysRegex behind the Split
-# pre-tokenizer. `default` would add parallelism and serialize, unused here.
+# pre-tokenizer. `normalizers` is required: a tokenizer.json with an NFC
+# normalizer fails to load without it. `default` would add parallelism and
+# serialize, unused here. `unigram` is required: the GLiNER checkpoints' own
+# tokenizer.json is a Unigram model.
 tokenizers = { version = "1.0", default-features = false, features = [
     "regex",
     "convert",
+    "normalizers",
+    "unigram",
 ] }
 anyhow = "1.0"
 half = "2.4"
